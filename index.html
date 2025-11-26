@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS V14 | LIQUIDITY FIXED</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-core: #050505;
+            --bg-panel: #0f1219;
+            --bg-header: #1a1d26;
+            --neon-blue: #00f3ff;
+            --neon-green: #00ff9d;
+            --neon-red: #ff0055;
+            --neon-purple: #bc13fe;
+            --text-main: #e0e0e0;
+            --border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: var(--neon-blue) var(--bg-core); }
+
+        body {
+            background-color: var(--bg-core);
+            font-family: 'Chakra Petch', sans-serif;
+            color: var(--text-main);
+            height: 100vh;
+            display: grid;
+            grid-template-rows: 60px 1fr;
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        header {
+            background: var(--bg-header);
+            border-bottom: var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+        .logo { font-weight: 700; font-size: 1.2rem; letter-spacing: 2px; color: #fff; }
+        .logo span { color: var(--neon-blue); }
+
+        .nav-tabs { display: flex; gap: 10px; }
+        .tab-btn {
+            background: transparent; border: 1px solid #444; color: #888; padding: 6px 15px; 
+            cursor: pointer; font-family: inherit; font-weight: bold; border-radius: 4px; transition: 0.2s;
+        }
+        .tab-btn.active { border-color: var(--neon-blue); color: var(--neon-blue); background: rgba(0, 243, 255, 0.1); }
+        .tab-btn.active-purple { border-color: var(--neon-purple); color: var(--neon-purple); background: rgba(188, 19, 254, 0.1); }
+
+        .inputs { display: flex; gap: 10px; }
+        .input-group { display: flex; flex-direction: column; align-items: flex-end; }
+        .input-group label { font-size: 0.6rem; color: #888; text-transform: uppercase; }
+        .input-group input { 
+            background: #000; border: 1px solid #444; color: #fff; padding: 4px 8px; 
+            width: 90px; text-align: right; font-family: 'JetBrains Mono'; border-radius: 3px;
+        }
+
+        /* LAYOUT */
+        .layout { display: grid; grid-template-columns: 260px 1fr; height: 100%; overflow: hidden; }
+
+        aside { background: var(--bg-panel); border-right: var(--border); display: flex; flex-direction: column; }
+        .list-container { overflow-y: auto; flex: 1; }
+        .list-item {
+            padding: 10px 15px; display: flex; align-items: center; gap: 10px; cursor: pointer; 
+            border-bottom: 1px solid rgba(255,255,255,0.03); transition: 0.2s; font-size: 0.9rem;
+        }
+        .list-item:hover { background: #1e222e; padding-left: 20px; }
+        .list-item.active { border-right: 3px solid var(--neon-blue); background: rgba(0, 243, 255, 0.1); }
+        .list-item.active-tri { border-right: 3px solid var(--neon-purple); background: rgba(188, 19, 254, 0.1); }
+        .list-item img { width: 20px; height: 20px; border-radius: 50%; }
+
+        main { padding: 20px; overflow-y: auto; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        /* KPIS */
+        .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .card { background: var(--bg-panel); border: 1px solid #333; padding: 15px; border-radius: 5px; }
+        .card h4 { color: #777; font-size: 0.7rem; margin-bottom: 5px; text-transform: uppercase; }
+        .card .val { font-family: 'JetBrains Mono'; font-size: 1.4rem; font-weight: bold; color: #fff; }
+        
+        /* TABLES */
+        .tables-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; height: 600px; }
+        .table-box { background: var(--bg-panel); border: 1px solid #333; border-radius: 5px; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .t-header { padding: 10px; font-weight: bold; font-size: 0.8rem; text-align: center; border-bottom: 1px solid #333; }
+        .t-header.buy { background: rgba(0, 255, 157, 0.1); color: var(--neon-green); }
+        .t-header.sell { background: rgba(255, 0, 85, 0.1); color: var(--neon-red); }
+        
+        .t-scroll { flex: 1; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        th { position: sticky; top: 0; background: var(--bg-header); padding: 8px; text-align: right; color: #888; border-bottom: 1px solid #444; z-index: 2; }
+        th:first-child { text-align: left; }
+        
+        td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); text-align: right; vertical-align: middle; }
+        td:first-child { text-align: left; }
+        tr:hover td { background: #1e222e; color: #fff; cursor: pointer; }
+
+        /* UTILS */
+        .pair-badge { background: #222; border: 1px solid #444; padding: 2px 4px; border-radius: 3px; color: #aaa; font-family: 'JetBrains Mono'; font-size: 0.7rem; }
+        .price-font { font-family: 'JetBrains Mono'; font-weight: bold; font-size: 0.85rem; }
+        
+        .vol-ok { color: var(--neon-green); }
+        .vol-low { color: var(--neon-red); text-decoration: line-through; opacity: 0.5; }
+        
+        .time-badge { font-size: 0.65rem; padding: 2px 4px; border-radius: 2px; }
+        .time-good { background: var(--neon-green); color: #000; }
+        .time-bad { background: var(--neon-red); color: #fff; }
+
+        /* REFRESH BTN */
+        .btn-scan {
+            width: 100%; padding: 10px; background: var(--neon-blue); color: #000; border: none; 
+            font-weight: bold; border-radius: 4px; cursor: pointer; margin-bottom: 15px; font-family: 'Chakra Petch';
+        }
+        .btn-scan:disabled { background: #333; color: #666; }
+
+        /* TRIANGLE */
+        .tri-step { padding: 8px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">NEXUS<span>V14</span></div>
+    <div class="nav-tabs">
+        <button class="tab-btn active" id="tab-inter" onclick="setMode('inter')">Inter-Exchange</button>
+        <button class="tab-btn" id="tab-intra" onclick="setMode('intra')">Triangulaire</button>
+    </div>
+    <div class="inputs">
+        <div class="input-group">
+            <label>Capital ($)</label>
+            <input type="number" id="capital" value="1000">
+        </div>
+        <div class="input-group">
+            <label>Frais (%)</label>
+            <input type="number" id="fees" value="0.2" step="0.1">
+        </div>
+    </div>
+</header>
+
+<div class="layout">
+    <aside>
+        <div class="list-container" id="list"></div>
+    </aside>
+
+    <main>
+        <!-- INTER EXCHANGE -->
+        <div id="view-inter" class="panel active">
+            <div style="display:flex; gap:15px; align-items:center; margin-bottom:15px;">
+                <img id="coin-img" src="" style="display:none; width:30px;">
+                <h2 id="coin-name" style="margin:0;">SÉLECTIONNEZ UNE CRYPTO</h2>
+            </div>
+
+            <button id="btn-refresh-inter" class="btn-scan" onclick="refreshInter()" disabled>SCANNER LES PRIX</button>
+
+            <div id="inter-data" style="display:none;">
+                <div class="kpi-grid">
+                    <div class="card">
+                        <h4>Meilleur Achat Validé</h4>
+                        <div class="val" style="color:var(--neon-green)" id="val-buy">---</div>
+                        <div id="ex-buy" style="font-size:0.7rem; color:#888;">---</div>
+                    </div>
+                    <div class="card">
+                        <h4>Meilleure Vente Validée</h4>
+                        <div class="val" style="color:var(--neon-red)" id="val-sell">---</div>
+                        <div id="ex-sell" style="font-size:0.7rem; color:#888;">---</div>
+                    </div>
+                    <div class="card">
+                        <h4>Profit Brut</h4>
+                        <div class="val" id="val-profit">---</div>
+                    </div>
+                </div>
+
+                <div class="tables-row">
+                    <!-- BUY -->
+                    <div class="table-box">
+                        <div class="t-header buy">ACHETER (Low Price)</div>
+                        <div class="t-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Exchange</th>
+                                        <th>Paire</th>
+                                        <th>Prix</th>
+                                        <th>Vol 24h</th>
+                                        <th>MAJ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tb-buy"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <!-- SELL -->
+                    <div class="table-box">
+                        <div class="t-header sell">VENDRE (High Price)</div>
+                        <div class="t-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Exchange</th>
+                                        <th>Paire</th>
+                                        <th>Prix</th>
+                                        <th>Vol 24h</th>
+                                        <th>MAJ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tb-sell"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INTRA EXCHANGE -->
+        <div id="view-intra" class="panel">
+            <div style="display:flex; gap:15px; align-items:center; margin-bottom:15px;">
+                <img id="ex-img" src="" style="display:none; width:30px;">
+                <h2 id="ex-name" style="margin:0;">SÉLECTIONNEZ UN ÉCHANGE</h2>
+            </div>
+            
+            <div style="display:flex; gap:10px; margin-bottom:15px;">
+                <select id="tri-base" style="background:#111; color:#fff; border:1px solid #444; padding:8px; flex:1;">
+                    <option value="USDT">Base: USDT</option>
+                    <option value="BTC">Base: BTC</option>
+                    <option value="ETH">Base: ETH</option>
+                </select>
+                <button id="btn-refresh-intra" class="btn-scan" style="width:auto; margin:0; background:var(--neon-purple); color:#fff;" onclick="analyzeIntra()" disabled>SCAN TRIANGLE</button>
+            </div>
+
+            <div id="intra-data" style="display:none;">
+                <div class="kpi-grid" style="grid-template-columns:1fr 1fr;">
+                    <div class="card"><h4>Profit %</h4><div class="val" id="tri-pct">---</div></div>
+                    <div class="card"><h4>Gain $</h4><div class="val" id="tri-gain">---</div></div>
+                </div>
+                <div class="table-box" style="height:auto; min-height:200px;">
+                    <div class="t-header" style="background:rgba(188,19,254,0.1); color:var(--neon-purple);">ÉTAPES</div>
+                    <div id="tri-steps"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const API_BASE = 'https://api.coingecko.com/api/v3';
+    const API_PROXY = 'https://api.allorigins.win/raw?url=';
+    
+    let currentMode = 'inter';
+    let selectedItem = null;
+    let cooldown = 0;
+
+    async function fetchSafe(endpoint) {
+        const url = API_BASE + endpoint;
+        try {
+            const r = await fetch(url);
+            if(r.ok) return await r.json();
+            throw new Error();
+        } catch {
+            try {
+                const r2 = await fetch(API_PROXY + encodeURIComponent(url));
+                if(r2.ok) return await r2.json();
+            } catch(e) { return null; }
+        }
+        return null;
+    }
+
+    window.onload = () => loadList('coins');
+
+    async function loadList(type) {
+        const list = document.getElementById('list');
+        list.innerHTML = '<div style="padding:20px;">Chargement...</div>';
+        const ep = type === 'coins' 
+            ? '/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&page=1' 
+            : '/exchanges?per_page=50';
+        
+        const data = await fetchSafe(ep);
+        if(!data) { list.innerHTML = 'Erreur API'; return; }
+
+        list.innerHTML = '';
+        data.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML = `<img src="${item.image}"> <span>${item.name}</span>`;
+            div.onclick = () => selectItem(item, div);
+            list.appendChild(div);
+        });
+    }
+
+    function selectItem(item, el) {
+        document.querySelectorAll('.list-item').forEach(e => e.classList.remove('active','active-tri'));
+        el.classList.add(currentMode === 'inter' ? 'active' : 'active-tri');
+        selectedItem = item;
+
+        if(currentMode === 'inter') {
+            document.getElementById('coin-img').src = item.image;
+            document.getElementById('coin-img').style.display = 'block';
+            document.getElementById('coin-name').innerText = item.name.toUpperCase();
+            document.getElementById('btn-refresh-inter').disabled = false;
+            document.getElementById('inter-data').style.display = 'none';
+            refreshInter();
+        } else {
+            document.getElementById('ex-img').src = item.image;
+            document.getElementById('ex-img').style.display = 'block';
+            document.getElementById('ex-name').innerText = item.name.toUpperCase();
+            document.getElementById('btn-refresh-intra').disabled = false;
+            document.getElementById('intra-data').style.display = 'none';
+        }
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('view-inter').className = mode === 'inter' ? 'panel active' : 'panel';
+        document.getElementById('view-intra').className = mode === 'intra' ? 'panel active' : 'panel';
+        document.getElementById('tab-inter').className = mode === 'inter' ? 'tab-btn active' : 'tab-btn';
+        document.getElementById('tab-intra').className = mode === 'intra' ? 'tab-btn active-purple' : 'tab-btn';
+        selectedItem = null;
+        loadList(mode === 'inter' ? 'coins' : 'exchanges');
+    }
+
+    function startCd(btnId) {
+        const btn = document.getElementById(btnId);
+        cooldown = 15;
+        btn.disabled = true;
+        const t = setInterval(() => {
+            cooldown--;
+            btn.innerText = `PATIENTEZ ${cooldown}s...`;
+            if(cooldown <= 0) {
+                clearInterval(t);
+                btn.disabled = false;
+                btn.innerText = btnId.includes('inter') ? 'SCANNER LES PRIX' : 'SCAN TRIANGLE';
+            }
+        }, 1000);
+    }
+
+    // --- INTER LOGIC ---
+    function refreshInter() {
+        if(!selectedItem) return;
+        startCd('btn-refresh-inter');
+        analyzeInter(selectedItem.id);
+    }
+
+    async function analyzeInter(coinId) {
+        const data = await fetchSafe(`/coins/${coinId}/tickers?include_exchange_logo=true&depth=false`);
+        if(!data) return;
+
+        const capital = parseFloat(document.getElementById('capital').value);
+        const now = Date.now();
+
+        // FILTRE STRICT
+        let tickers = data.tickers.filter(t => {
+            const ageMin = (now - new Date(t.last_fetch_at).getTime()) / 1000 / 60;
+            // On rejette les scores rouges et les données > 20 min
+            return t.converted_last.usd > 0 && t.trust_score !== 'red' && ageMin < 20;
+        });
+
+        if(tickers.length < 2) { alert("Pas assez de données récentes."); return; }
+
+        // Tri
+        let buyList = [...tickers].sort((a, b) => a.converted_last.usd - b.converted_last.usd); // Low first
+        let sellList = [...tickers].sort((a, b) => b.converted_last.usd - a.converted_last.usd); // High first
+
+        // Find Best Valid (Liquid)
+        let bestBuy = buyList.find(t => t.converted_volume.usd >= capital) || buyList[0];
+        let bestSell = sellList.find(t => t.converted_volume.usd >= capital) || sellList[0];
+
+        document.getElementById('inter-data').style.display = 'block';
+        
+        document.getElementById('val-buy').innerText = '$' + bestBuy.converted_last.usd.toFixed(6);
+        document.getElementById('ex-buy').innerText = bestBuy.market.name;
+        
+        document.getElementById('val-sell').innerText = '$' + bestSell.converted_last.usd.toFixed(6);
+        document.getElementById('ex-sell').innerText = bestSell.market.name;
+
+        const spread = ((bestSell.converted_last.usd - bestBuy.converted_last.usd) / bestBuy.converted_last.usd) * 100;
+        const pEl = document.getElementById('val-profit');
+        pEl.innerText = spread.toFixed(2) + '%';
+        pEl.style.color = spread > 0 ? 'var(--neon-green)' : 'var(--neon-red)';
+
+        fillInterTable('tb-buy', buyList, capital);
+        fillInterTable('tb-sell', sellList, capital);
+    }
+
+    function fillInterTable(id, list, capital) {
+        const t = document.getElementById(id);
+        t.innerHTML = '';
+        const now = Date.now();
+
+        list.forEach(item => {
+            const vol = item.converted_volume.usd;
+            const isLiquid = vol >= capital;
+            const ageMin = Math.floor((now - new Date(item.last_fetch_at).getTime()) / 1000 / 60);
+            
+            // STYLE
+            const volClass = isLiquid ? 'vol-ok' : 'vol-low';
+            const timeClass = ageMin < 5 ? 'time-good' : 'time-bad';
+            const rowOpacity = isLiquid ? '1' : '0.5';
+
+            const tr = document.createElement('tr');
+            tr.style.opacity = rowOpacity;
+            tr.onclick = () => window.open(item.trade_url, '_blank');
+
+            tr.innerHTML = `
+                <td>${item.market.name}</td>
+                <td><span class="pair-badge">${item.base}/${item.target}</span></td>
+                <td class="price-font">$${item.converted_last.usd.toFixed(6)}</td>
+                <td class="${volClass}">$${formatVol(vol)}</td>
+                <td><span class="time-badge ${timeClass}">${ageMin} min</span></td>
+            `;
+            t.appendChild(tr);
+        });
+    }
+
+    // --- INTRA LOGIC ---
+    async function analyzeIntra() {
+        if(!selectedItem) return;
+        startCd('btn-refresh-intra');
+        const exId = selectedItem.id;
+        const base = document.getElementById('tri-base').value;
+        const capital = parseFloat(document.getElementById('capital').value);
+
+        const data = await fetchSafe(`/exchanges/${exId}/tickers?page=1`);
+        if(!data || !data.tickers) return;
+
+        let edges = {};
+        data.tickers.forEach(t => {
+            if(t.converted_volume.usd < capital) return; // Check Liquidity
+            const b = t.base.toUpperCase(); const q = t.target.toUpperCase(); const p = t.last;
+            if(!edges[b]) edges[b]=[]; if(!edges[q]) edges[q]=[];
+            edges[b].push({t:q, r:p, act:'VENDRE', pair:`${b}/${q}`});
+            if(p>0) edges[q].push({t:b, r:1/p, act:'ACHETER', pair:`${b}/${q}`});
+        });
+
+        // Search Triangle: BASE -> A -> B -> BASE
+        let best = null; let maxR = 0;
+        
+        if(edges[base]) {
+            edges[base].forEach(s1 => {
+                if(edges[s1.t]) {
+                    edges[s1.t].forEach(s2 => {
+                        if(s2.t !== base && edges[s2.t]) {
+                            const s3 = edges[s2.t].find(x => x.t === base);
+                            if(s3) {
+                                const r = s1.r * s2.r * s3.r;
+                                if(r > maxR) { maxR = r; best=[s1,s2,s3]; }
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        document.getElementById('intra-data').style.display = 'block';
+        if(best) {
+            const pct = (maxR - 1) * 100;
+            const gain = (capital * maxR) - capital;
+            
+            const pctEl = document.getElementById('tri-pct');
+            pctEl.innerText = (pct>0?'+':'') + pct.toFixed(3) + '%';
+            pctEl.style.color = pct>0 ? 'var(--neon-green)' : 'var(--neon-red)';
+            document.getElementById('tri-gain').innerText = gain.toFixed(2) + ' $';
+
+            let h = '';
+            best.forEach((s, i) => {
+                h += `
+                <div class="tri-step">
+                    <div><b style="color:#fff;">${i+1}. ${s.act}</b> <span class="pair-badge">${s.pair}</span></div>
+                    <div class="price-font">x ${s.r.toFixed(6)}</div>
+                </div>`;
+            });
+            document.getElementById('tri-steps').innerHTML = h;
+        } else {
+            document.getElementById('tri-steps').innerHTML = '<div style="padding:20px; text-align:center;">Aucun triangle rentable (avec volume suffisant).</div>';
+        }
+    }
+
+    function formatVol(v) {
+        if(v > 1e6) return (v/1e6).toFixed(1) + 'M';
+        if(v > 1e3) return (v/1e3).toFixed(0) + 'K';
+        return v.toFixed(0);
+    }
+</script>
+</body>
+</html>
